@@ -103,6 +103,21 @@ def check_recipe_math():
         raise ValueError("ingredients must be listed heaviest-first")
     if INGREDIENTS[0][1] != "roasted coffee bean CO2":
         raise ValueError("coffee CO2 must lead the concentrate")
+    # Every ingredient must contribute a positive amount; a zero or
+    # negative weight would still let the totals balance if another
+    # weight were inflated to compensate, hiding a mistyped formula.
+    for grams, name in INGREDIENTS:
+        if grams <= 0:
+            raise ValueError(f"ingredient {name!r} must be > 0g, got {grams}g")
+    # The bitter-roast character depends on coffee outweighing vanilla;
+    # if vanilla caught up, the scent would turn syrupy (see WHY_IT_WORKS).
+    by_name = dict((name, grams) for grams, name in INGREDIENTS)
+    coffee = by_name["roasted coffee bean CO2"]
+    vanilla = by_name["vanilla absolute"]
+    if coffee / vanilla <= 1:
+        raise ValueError(
+            f"coffee:vanilla ratio must exceed 1, got {coffee / vanilla:.2f}"
+        )
 
 
 def validate(text):
@@ -113,6 +128,11 @@ def validate(text):
     if text.endswith("\n"):
         raise ValueError("entry must not end with a trailing newline")
     text.encode("utf-8")  # raises if not encodable as UTF-8
+    # Assembly must not silently drop an ingredient: every named
+    # concentrate component has to appear in the finished text.
+    missing = [name for _grams, name in INGREDIENTS if name not in text]
+    if missing:
+        raise ValueError(f"ingredients missing from entry text: {missing}")
 
 
 def main():
